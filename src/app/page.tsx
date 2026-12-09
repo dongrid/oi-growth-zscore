@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Printer } from "lucide-react";
 import AppShell from "@/components/AppShell";
-import GrowthChart, { type Point } from "@/components/GrowthChart";
+import GrowthChart, { type ChartRange, type Point } from "@/components/GrowthChart";
 import SeriesInput from "@/components/SeriesInput";
 import { ageLabel, decimalAge, parsePositive, type Row } from "@/lib/series";
 import {
@@ -49,6 +49,7 @@ export default function Home() {
   const [ageMonth, setAgeMonth] = useState<number>(0);
   const [heightInput, setHeightInput] = useState<string>("");
   const [weightInput, setWeightInput] = useState<string>("");
+  const [chartRange, setChartRange] = useState<ChartRange>("all");
   const [birthDate, setBirthDate] = useState<string>("");
   const [rows, setRows] = useState<Row[]>(() => [
     { id: 1, date: new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }), height: "", weight: "" },
@@ -288,8 +289,24 @@ export default function Home() {
               ))}
             </div>
 
+            <div className="mb-2 flex justify-end gap-1 print:hidden">
+              {(["all", "infant"] as ChartRange[]).map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setChartRange(r)}
+                  className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                    chartRange === r
+                      ? "bg-blue-600 text-white"
+                      : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  {r === "all" ? "全体" : "0〜3歳"}
+                </button>
+              ))}
+            </div>
+
             <div className="print:[&>svg]:max-h-[130mm]">
-              <GrowthChart oiType={oiType} sex={sex} height={points.height} weight={points.weight} />
+              <GrowthChart range={chartRange} oiType={oiType} sex={sex} height={points.height} weight={points.weight} />
             </div>
 
             {records.length > 0 && (

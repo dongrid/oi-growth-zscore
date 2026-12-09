@@ -10,7 +10,13 @@ export interface Point {
   zScore: number;
 }
 
+export type ChartRange = "all" | "infant";
+
+// 横軸の右端（歳）。infant は 0〜3歳の拡大表示
+const X_MAX: Record<ChartRange, number> = { all: AGE_MAX, infant: 3 };
+
 interface Props {
+  range: ChartRange;
   oiType: OiType;
   sex: Sex;
   /** 対象年齢内の測定値。年齢の昇順 */
@@ -54,9 +60,13 @@ function curvesFor(oiType: OiType, sex: Sex, measure: Measure, ages: number[]) {
   });
 }
 
-export default function GrowthChart({ oiType, sex, height, weight }: Props) {
+export default function GrowthChart({ range, oiType, sex, height: allHeight, weight: allWeight }: Props) {
+  const xMax = X_MAX[range];
+  const height = useMemo(() => allHeight.filter((p) => p.age <= xMax), [allHeight, xMax]);
+  const weight = useMemo(() => allWeight.filter((p) => p.age <= xMax), [allWeight, xMax]);
+
   const chart = useMemo(() => {
-    const ages = Array.from({ length: N_POINTS + 1 }, (_, i) => AGE_MIN + (i / N_POINTS) * (AGE_MAX - AGE_MIN));
+    const ages = Array.from({ length: N_POINTS + 1 }, (_, i) => AGE_MIN + (i / N_POINTS) * (xMax - AGE_MIN));
     const hCurves = curvesFor(oiType, sex, "height", ages);
     const wCurves = curvesFor(oiType, sex, "weight", ages);
 
@@ -75,19 +85,23 @@ export default function GrowthChart({ oiType, sex, height, weight }: Props) {
     wVals.push(...weight.map((p) => p.value));
     const wDataMax = Math.max(...wVals);
     const wTop = wDataMax / WEIGHT_HIGH_FRAC;
-    const wStep = wDataMax > 60 ? 10 : 5;
+    const wStep = wDataMax > 60 ? 10 : wDataMax > 25 ? 5 : 2;
     const wTicks: number[] = [];
     for (let v = 0; v <= Math.ceil(wDataMax / wStep) * wStep; v += wStep) wTicks.push(v);
 
-    const toX = (age: number) => plotX0 + ((age - AGE_MIN) / (AGE_MAX - AGE_MIN)) * plotW;
+    const toX = (age: number) => plotX0 + (age / xMax) * plotW;
     const toYH = (v: number) => plotY1 - ((v - hBottom) / (hTop - hBottom)) * plotH;
     const toYW = (v: number) => plotY1 - (v / wTop) * plotH;
 
     return { hCurves, wCurves, hTicks, wTicks, toX, toYH, toYW };
-  }, [oiType, sex, height, weight]);
+  }, [oiType, sex, height, weight, xMax]);
 
   const { hCurves, wCurves, hTicks, wTicks, toX, toYH, toYW } = chart;
-  const xTicks = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+  // 全体は2歳ごと、拡大表示は3か月ごと（目盛りの数字は月齢）
+  const xTicks =
+    range === "infant"
+      ? Array.from({ length: 13 }, (_, i) => (i * 3) / 12)
+      : [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
 
   const gridColor = "rgba(100,116,139,0.2)";
   const axisColor = "#94a3b8";
@@ -100,7 +114,7 @@ export default function GrowthChart({ oiType, sex, height, weight }: Props) {
 
   return (
     <svg viewBox={`0 0 ${VB.w} ${VB.h}`} className="w-full h-auto" aria-label="身長・体重 標準成長曲線">
-      {/* grid: 横線は身長10cmごと、縦線は2歳ごと */}
+      {/* grid: 横線は身長10cmごと、縦線は横軸の目盛りごと */}
       {hTicks.map((v) => (
         <line key={`hg${v}`} x1={plotX0} y1={toYH(v)} x2={plotX1} y2={toYH(v)} stroke={gridColor} strokeWidth={1} />
       ))}
@@ -154,12 +168,12 @@ export default function GrowthChart({ oiType, sex, height, weight }: Props) {
         <g key={`xt${age}`}>
           <line x1={toX(age)} y1={plotY1} x2={toX(age)} y2={plotY1 + 4} stroke={axisColor} strokeWidth={1} />
           <text x={toX(age)} y={plotY1 + 16} textAnchor="middle" fontSize={11} fill={textColor}>
-            {age}
+            {range === "infant" ? age * 12 : age}
           </text>
         </g>
       ))}
       <text x={plotX0 + plotW / 2} y={VB.h - 6} textAnchor="middle" fontSize={11} fill={textColor}>
-        年齢（歳）
+        {range === "infant" ? "月齢（か月）" : "年齢（歳）"}
       </text>
 
       {hTicks.map((v) => (
