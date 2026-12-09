@@ -4,17 +4,18 @@ import { useMemo } from "react";
 import { getLms, zToValue, AGE_MIN, AGE_MAX } from "@/lib/oiGrowth";
 import type { OiType, Sex, Measure } from "@/lib/oiGrowth";
 
-interface Point {
-  value: number | null;
-  zScore: number | null;
+export interface Point {
+  age: number;
+  value: number;
+  zScore: number;
 }
 
 interface Props {
   oiType: OiType;
   sex: Sex;
-  ageYears: number | null;
-  height: Point;
-  weight: Point;
+  /** 対象年齢内の測定値。年齢の昇順 */
+  height: Point[];
+  weight: Point[];
 }
 
 // 一般的な成長曲線と同じく、身長（左軸）を上側、体重（右軸）を下側に重ねて1枚で描く
@@ -53,7 +54,7 @@ function curvesFor(oiType: OiType, sex: Sex, measure: Measure, ages: number[]) {
   });
 }
 
-export default function GrowthChart({ oiType, sex, ageYears, height, weight }: Props) {
+export default function GrowthChart({ oiType, sex, height, weight }: Props) {
   const chart = useMemo(() => {
     const ages = Array.from({ length: N_POINTS + 1 }, (_, i) => AGE_MIN + (i / N_POINTS) * (AGE_MAX - AGE_MIN));
     const hCurves = curvesFor(oiType, sex, "height", ages);
@@ -61,7 +62,7 @@ export default function GrowthChart({ oiType, sex, ageYears, height, weight }: P
 
     // 身長軸（左）
     const hVals = hCurves.flatMap((c) => [c.byZ[-2], c.byZ[2]]);
-    if (height.value !== null) hVals.push(height.value);
+    hVals.push(...height.map((p) => p.value));
     const hDataMin = Math.min(...hVals);
     const hTop = Math.ceil((Math.max(...hVals) + 2) / 10) * 10;
     const hBottom = (hDataMin - HEIGHT_LOW_FRAC * hTop) / (1 - HEIGHT_LOW_FRAC);
@@ -71,7 +72,7 @@ export default function GrowthChart({ oiType, sex, ageYears, height, weight }: P
 
     // 体重軸（右）
     const wVals = wCurves.map((c) => c.byZ[2]);
-    if (weight.value !== null) wVals.push(weight.value);
+    wVals.push(...weight.map((p) => p.value));
     const wDataMax = Math.max(...wVals);
     const wTop = wDataMax / WEIGHT_HIGH_FRAC;
     const wStep = wDataMax > 60 ? 10 : 5;
@@ -83,21 +84,18 @@ export default function GrowthChart({ oiType, sex, ageYears, height, weight }: P
     const toYW = (v: number) => plotY1 - (v / wTop) * plotH;
 
     return { hCurves, wCurves, hTicks, wTicks, toX, toYH, toYW };
-  }, [oiType, sex, height.value, weight.value]);
+  }, [oiType, sex, height, weight]);
 
   const { hCurves, wCurves, hTicks, wTicks, toX, toYH, toYW } = chart;
   const xTicks = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
-
-  const inRange = ageYears !== null && ageYears >= AGE_MIN && ageYears <= AGE_MAX;
-  const px = inRange ? toX(ageYears as number) : null;
 
   const gridColor = "rgba(100,116,139,0.2)";
   const axisColor = "#94a3b8";
   const textColor = "#64748b";
 
   const series = [
-    { measure: "height" as const, curves: hCurves, toY: toYH, point: height },
-    { measure: "weight" as const, curves: wCurves, toY: toYW, point: weight },
+    { measure: "height" as const, curves: hCurves, toY: toYH, points: height },
+    { measure: "weight" as const, curves: wCurves, toY: toYW, points: weight },
   ];
 
   return (
@@ -195,24 +193,37 @@ export default function GrowthChart({ oiType, sex, ageYears, height, weight }: P
         体重 kg
       </text>
 
-      {/* patient points */}
-      {px !== null &&
-        series.map(({ measure, toY, point }) => {
-          if (point.value === null) return null;
-          const py = toY(point.value);
-          const c = COLORS[measure];
-          return (
-            <g key={`pt${measure}`}>
-              <circle cx={px} cy={py} r={6} fill={c.dot} stroke="white" strokeWidth={2.5} />
-              {point.zScore !== null && (
-                <text x={px + 10} y={py + 4} fontSize={11} fontWeight={700} fill={c.dot}>
-                  {point.zScore >= 0 ? "+" : ""}
-                  {point.zScore.toFixed(2)}
-                </text>
-              )}
-            </g>
-          );
-        })}
+      {/* patient points: 2点以上は線でつなぎ、SDS の数値は最新の点だけに付ける */}
+      {series.map(({ measure, toY, points }) => {
+        if (points.length === 0) return null;
+        const c = COLORS[measure];
+        const xy = points.map((p) => ({ x: toX(p.age), y: toY(p.value) }));
+        const latest = points[points.length - 1];
+        const end = xy[xy.length - 1];
+        const labelLeft = end.x > plotX1 - 60;
+        return (
+          <g key={`pt${measure}`}>
+            {xy.length > 1 && <path d={toPath(xy)} fill="none" stroke={c.dot} strokeWidth={2} />}
+            {xy.map((p, i) => (
+              <circle key={i} cx={p.x} cy={p.y} r={xy.length > 1 ? 4 : 6} fill={c.dot} stroke="white" strokeWidth={1.5} />
+            ))}
+            <text
+              x={end.x + (labelLeft ? -9 : 9)}
+              y={end.y + 4}
+              textAnchor={labelLeft ? "end" : "start"}
+              fontSize={11}
+              fontWeight={700}
+              fill={c.dot}
+              stroke="white"
+              strokeWidth={3}
+              paintOrder="stroke"
+            >
+              {latest.zScore >= 0 ? "+" : ""}
+              {latest.zScore.toFixed(2)}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }
