@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Trash2, Plus } from "lucide-react";
-import { parsePasted, type Row } from "@/lib/series";
+import { parsePasted, type Measure2, type Row } from "@/lib/series";
 
 interface Props {
   birthDate: string;
@@ -17,6 +17,7 @@ const nextId = (rows: Row[]) => rows.reduce((max, r) => Math.max(max, r.id), 0) 
 
 export default function SeriesInput({ birthDate, onBirthDateChange, rows, onRowsChange, inputCls }: Props) {
   const [paste, setPaste] = useState("");
+  const [askColumn, setAskColumn] = useState(false);
   const [message, setMessage] = useState("");
   const cellCls = inputCls.replace("px-3", "px-1.5");
   const labelCls = "text-xs text-slate-400 dark:text-slate-500";
@@ -29,8 +30,13 @@ export default function SeriesInput({ birthDate, onBirthDateChange, rows, onRows
     onRowsChange(rest.length > 0 ? rest : [emptyRow(id + 1)]);
   };
 
-  const addPasted = () => {
-    const parsed = parsePasted(paste);
+  const addPasted = (single?: Measure2) => {
+    const parsed = parsePasted(paste, single);
+    setAskColumn(parsed.needsColumn);
+    if (parsed.needsColumn) {
+      setMessage("");
+      return;
+    }
     if (parsed.rows.length > 0) {
       const kept = rows.filter((r) => r.height !== "" || r.weight !== "");
       const start = nextId(rows);
@@ -81,18 +87,32 @@ export default function SeriesInput({ birthDate, onBirthDateChange, rows, onRows
         <label className={`${labelCls} mb-1 block`}>まとめて貼り付け（測定日・身長・体重の順）</label>
         <textarea
           value={paste}
-          onChange={(e) => setPaste(e.target.value)}
+          onChange={(e) => {
+            setPaste(e.target.value);
+            setAskColumn(false);
+          }}
           rows={3}
-          placeholder={"2024/4/1\t80.5\t11.2"}
+          placeholder="2024/4/1 80.5 11.2"
           className={inputCls}
         />
-        <button
-          onClick={addPasted}
-          disabled={paste.trim() === ""}
-          className="mt-1 w-full py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40"
-        >
-          表に追加
-        </button>
+        {askColumn ? (
+          <div className="mt-1 flex items-center gap-1.5">
+            <span className="text-xs text-amber-600 dark:text-amber-400">2列目は？</span>
+            {(["height", "weight"] as Measure2[]).map((m) => (
+              <button key={m} onClick={() => addPasted(m)} className="flex-1 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white">
+                {m === "height" ? "身長として追加" : "体重として追加"}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button
+            onClick={() => addPasted()}
+            disabled={paste.trim() === ""}
+            className="mt-1 w-full py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40"
+          >
+            表に追加
+          </button>
+        )}
         {message && <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">{message}</p>}
       </div>
     </div>
