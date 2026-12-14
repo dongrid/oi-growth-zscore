@@ -21,9 +21,9 @@ const OI_TYPES: OiType[] = ["I", "IV", "III"];
 
 function zColor(z: number): string {
   const abs = Math.abs(z);
-  if (abs <= 1) return "text-emerald-600 dark:text-emerald-400";
+  if (abs <= 1) return "text-slate-900 dark:text-white";
   if (abs <= 2) return "text-amber-600 dark:text-amber-400";
-  return "text-red-600 dark:text-red-400";
+  return "text-amber-800 dark:text-amber-300";
 }
 
 function zInterpret(z: number): string {
@@ -39,7 +39,7 @@ function formatSds(z: number): string {
 }
 
 const inputCls =
-  "w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
+  "field";
 
 export default function Home() {
   const [oiType, setOiType] = useState<OiType>("I");
@@ -130,25 +130,21 @@ export default function Home() {
   return (
     <AppShell
       title="骨形成不全症 身長体重SDS"
-      subtitle="OI type I・III・IV別・性別標準成長曲線（Robinson 2023）"
+      footer={<p>OI type I・III・IV別・性別標準成長曲線（Robinson 2023）</p>}
       maxWidth="6xl"
     >
       <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] print:grid-cols-1 gap-6">
         {/* Left: inputs */}
         <div className="flex flex-col gap-4 print:hidden">
           {/* OI type */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 shadow-sm">
+          <div className="card">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">OIタイプ</p>
-            <div className="flex flex-col gap-2">
+            <div className="seg">
               {OI_TYPES.map((t) => (
                 <button
                   key={t}
                   onClick={() => setOiType(t)}
-                  className={`w-full py-2 rounded-lg text-sm font-medium transition-colors text-left px-3 ${
-                    oiType === t
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
-                  }`}
+                  aria-pressed={oiType === t}
                 >
                   {OI_TYPE_LABEL[t]}
                 </button>
@@ -157,18 +153,14 @@ export default function Home() {
           </div>
 
           {/* Sex */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 shadow-sm">
+          <div className="card">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">性別</p>
-            <div className="flex gap-2">
+            <div className="seg">
               {(["male", "female"] as Sex[]).map((s) => (
                 <button
                   key={s}
                   onClick={() => setSex(s)}
-                  className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    sex === s
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
-                  }`}
+                  aria-pressed={sex === s}
                 >
                   {s === "male" ? "男児" : "女児"}
                 </button>
@@ -177,19 +169,15 @@ export default function Home() {
           </div>
 
           {/* Age + measurements */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 shadow-sm">
+          <div className="card">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">年齢 / 身長・体重</p>
 
-            <div className="flex gap-2 mb-3">
+            <div className="seg mb-3">
               {(["simple", "series"] as const).map((mode) => (
                 <button
                   key={mode}
                   onClick={() => setAgeMode(mode)}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    ageMode === mode
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
-                  }`}
+                  aria-pressed={ageMode === mode}
                 >
                   {mode === "simple" ? "1時点（年齢で入力）" : "経過（日付で入力）"}
                 </button>
@@ -219,11 +207,11 @@ export default function Home() {
                 </p>
                 <div className="mt-3 flex flex-col gap-3">
                   <div>
-                    <label className="text-xs text-slate-400 dark:text-slate-500 mb-1 block">身長 (cm)</label>
+                    <label className="label">身長 (cm)</label>
                     <input type="number" value={heightInput} onChange={(e) => setHeightInput(e.target.value)} placeholder="100.0" step={0.1} min={0} className={inputCls} />
                   </div>
                   <div>
-                    <label className="text-xs text-slate-400 dark:text-slate-500 mb-1 block">体重 (kg)</label>
+                    <label className="label">体重 (kg)</label>
                     <input type="number" value={weightInput} onChange={(e) => setWeightInput(e.target.value)} placeholder="15.0" step={0.1} min={0} className={inputCls} />
                   </div>
                 </div>
@@ -242,7 +230,7 @@ export default function Home() {
               <p className="mt-2 text-xs text-amber-500">生年月日を入力してください</p>
             )}
             {ageOutOfRange && (
-              <p className="mt-2 text-xs text-red-500 font-medium">
+              <p className="mt-2 text-xs text-amber-700 font-medium">
                 対象年齢範囲外です（3か月〜{AGE_MAX.toFixed(0)}歳のみ）
               </p>
             )}
@@ -251,14 +239,14 @@ export default function Home() {
 
         {/* Right: chart + results */}
         <div className="flex flex-col gap-4 min-w-0">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:p-5 shadow-sm print:border-0 print:shadow-none print:p-0">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 print:border-0 print:shadow-none print:p-0">
             <div className="mb-3 flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 身長・体重 標準曲線 — {OI_TYPE_LABEL[oiType]}・{sex === "male" ? "男児" : "女児"}
               </p>
               <button
                 onClick={() => window.print()}
-                className="shrink-0 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 print:hidden"
+                className="shrink-0 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 print:hidden"
               >
                 <Printer size={14} />
                 印刷
@@ -267,7 +255,7 @@ export default function Home() {
 
             <div className="mb-3 grid grid-cols-2 gap-2 print:hidden">
               {latest.map(({ measure, record, result }) => (
-                <div key={measure} className="rounded-xl bg-slate-50 dark:bg-slate-900 px-4 py-3">
+                <div key={measure} className="rounded-xl bg-slate-50 dark:bg-slate-950 px-4 py-3">
                   <p className={`text-xs font-medium ${measure === "height" ? "text-blue-600 dark:text-blue-400" : "text-orange-600 dark:text-orange-400"}`}>
                     {measure === "height" ? "身長" : "体重"}SDS
                     {ageMode === "series" && record ? `（最新 ${record.ageText}）` : ""}
@@ -289,16 +277,12 @@ export default function Home() {
               ))}
             </div>
 
-            <div className="mb-2 flex justify-end gap-1 print:hidden">
+            <div className="seg mb-2">
               {(["all", "infant"] as ChartRange[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setChartRange(r)}
-                  className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
-                    chartRange === r
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
-                  }`}
+                  aria-pressed={chartRange === r}
                 >
                   {r === "all" ? "全体" : "0〜3歳"}
                 </button>
@@ -312,7 +296,7 @@ export default function Home() {
             {records.length > 0 && (
               <table className="mt-4 w-full text-[11px] sm:text-xs tabular-nums text-slate-700 dark:text-slate-200 print:text-[10px] print:[&_td]:py-0.5">
                 <thead>
-                  <tr className="border-b border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400">
+                  <tr className="border-b border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400">
                     {ageMode === "series" && <th className="py-1 text-left font-medium">測定日</th>}
                     <th className="py-1 text-left font-medium">年齢</th>
                     <th className="py-1 text-right font-medium">身長 cm</th>
@@ -323,11 +307,11 @@ export default function Home() {
                 </thead>
                 <tbody>
                   {records.map((r) => (
-                    <tr key={r.id} className="border-b border-slate-100 dark:border-slate-700 break-inside-avoid">
+                    <tr key={r.id} className="border-b border-slate-100 dark:border-slate-800 break-inside-avoid">
                       {ageMode === "series" && <td className="py-1 pr-2">{r.date.replaceAll("-", "/")}</td>}
                       <td className="py-1">
                         {r.ageText}
-                        {!r.inRange && <span className="ml-1 text-red-500">範囲外</span>}
+                        {!r.inRange && <span className="ml-1 text-amber-700">範囲外</span>}
                       </td>
                       <td className="py-1 text-right">{r.height?.value ?? "—"}</td>
                       <td className="py-1 text-right">{r.height && r.height.z !== null ? formatSds(r.height.z) : "—"}</td>

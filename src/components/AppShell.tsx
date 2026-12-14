@@ -1,75 +1,69 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Sun, Moon } from "lucide-react";
+
+// PES 共通（ped-endo-app-template と全アプリで同じ内容）
+
+const widths = {
+  "2xl": "max-w-2xl",
+  "3xl": "max-w-3xl",
+  "4xl": "max-w-4xl",
+  "5xl": "max-w-5xl",
+  "6xl": "max-w-6xl",
+  "7xl": "max-w-7xl",
+} as const;
 
 interface AppShellProps {
   title: string;
-  subtitle?: string;
   children: React.ReactNode;
-  maxWidth?: "2xl" | "3xl" | "4xl" | "5xl" | "6xl" | "7xl";
+  /** 出典など。免責の1行の上に出る */
+  footer?: React.ReactNode;
+  /** タイトルの右に置く小さな操作（男女の切り替えなど） */
+  headerExtra?: React.ReactNode;
+  maxWidth?: keyof typeof widths;
+}
+
+function toggleTheme() {
+  const next = !document.documentElement.classList.contains("dark");
+  document.documentElement.classList.toggle("dark", next);
+  localStorage.setItem("theme", next ? "dark" : "light");
 }
 
 export default function AppShell({
   title,
-  subtitle,
   children,
+  footer,
+  headerExtra,
   maxWidth = "4xl",
 }: AppShellProps) {
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
-
-  const toggleTheme = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("theme", next ? "dark" : "light");
-  };
-
+  const w = widths[maxWidth];
   return (
-    <div className="min-h-screen flex flex-col print:min-h-0">
-      <header className="border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-6 py-4 flex items-center justify-between print:px-0 print:py-2">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-            {title}
-          </h1>
-          {subtitle && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
-          )}
+    <div className="min-h-screen flex flex-col">
+      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className={`${w} mx-auto flex h-14 w-full items-center gap-3 px-4 sm:px-6`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" width={20} height={20} className="shrink-0" />
+          <h1 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h1>
+          {headerExtra}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="ml-auto rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+            aria-label="テーマ切り替え"
+          >
+            <Moon size={18} className="dark:hidden" />
+            <Sun size={18} className="hidden dark:block" />
+          </button>
         </div>
-        <button
-          onClick={toggleTheme}
-          className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors print:hidden"
-          aria-label="テーマ切り替え"
-        >
-          {dark ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
       </header>
 
-      <main className={`flex-1 max-w-${maxWidth} mx-auto w-full px-3 sm:px-6 py-6 sm:py-8 overflow-x-hidden print:p-0 print:pt-3`}>
-        {children}
-      </main>
+      <main className={`${w} mx-auto w-full flex-1 px-4 py-6 sm:px-6`}>{children}</main>
 
-      <footer className="px-6 py-6 text-center text-xs text-slate-400 dark:text-slate-600 space-y-1.5 print:px-0 print:pt-3 print:pb-0 print:text-[9px]">
-        <p>本ツールは診療支援目的です。最終判断は必ず医師が行ってください。</p>
-        <p className="leading-relaxed">
-          Reference: Robinson ME, Rauch D, Glorieux FH, Rauch F. Standardized growth charts for
-          children with osteogenesis imperfecta.{" "}
-          <em>Pediatr Res.</em> 2023;94(3):1075–1082.{" "}
-          <a
-            href="https://doi.org/10.1038/s41390-023-02550-0"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-slate-500 dark:hover:text-slate-400 transition-colors"
-          >
-            doi:10.1038/s41390-023-02550-0
-          </a>
+      <footer className={`${w} mx-auto w-full px-4 pb-8 pt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400 sm:px-6`}>
+        {footer && <div className="mb-3 space-y-1">{footer}</div>}
+        <p className="text-slate-400 dark:text-slate-500">
+          本ツールは診療支援目的です。最終判断は必ず医師が行ってください。
         </p>
-        <p className="print:hidden">OI type I（軽症型）・III（重症型）・IV（中等症型）別・性別 LMS 法に基づく身長／体重標準値。</p>
-        <p className="print:hidden">乳児期（3〜36か月）と幼児〜思春期（2〜20歳）で異なる参照テーブルを使用。</p>
       </footer>
     </div>
   );

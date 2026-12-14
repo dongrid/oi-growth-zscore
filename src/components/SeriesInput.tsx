@@ -76,7 +76,7 @@ export default function SeriesInput({ birthDate, onBirthDateChange, rows, onRows
         ))}
         <button
           onClick={() => onRowsChange([...rows, emptyRow(nextId(rows))])}
-          className="self-start flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 py-1"
+          className="self-start flex items-center gap-1 text-xs font-medium text-accent py-1"
         >
           <Plus size={14} />
           行を追加
@@ -99,7 +99,7 @@ export default function SeriesInput({ birthDate, onBirthDateChange, rows, onRows
           <div className="mt-1 flex items-center gap-1.5">
             <span className="text-xs text-amber-600 dark:text-amber-400">2列目は？</span>
             {(["height", "weight"] as Measure2[]).map((m) => (
-              <button key={m} onClick={() => addPasted(m)} className="flex-1 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white">
+              <button key={m} onClick={() => addPasted(m)} className="btn-primary flex-1">
                 {m === "height" ? "身長として追加" : "体重として追加"}
               </button>
             ))}
@@ -108,7 +108,7 @@ export default function SeriesInput({ birthDate, onBirthDateChange, rows, onRows
           <button
             onClick={() => addPasted()}
             disabled={paste.trim() === ""}
-            className="mt-1 w-full py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40"
+            className="mt-1 w-full py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-40"
           >
             表に追加
           </button>
